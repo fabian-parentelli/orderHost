@@ -1,14 +1,18 @@
 import jwt from 'jsonwebtoken';
-import config from '../config/dotEnv.config.js';
+import env from '../config/dotEnv.config.js';
+import { ErrorCustom } from './custom-exceptions.utils.js';
 
-const generateToken = (user) => {
-    const token = jwt.sign({ user }, config.privateKey);
-    return token;
+const generateTokens = (user) => {
+    const accessToken = jwt.sign({ user, type: 'colonial_access' }, env.jwtPrivateKey, { expiresIn: '15m' });
+    const refreshToken = jwt.sign({ user, type: 'colonial_refresh' }, env.jwtPrivateRefresh, { expiresIn: '30d' });
+    return { accessToken, refreshToken };
 };
 
-const passwordToken = (user) => {
-    const token = jwt.sign({ user }, config.privateKey, { expiresIn: '1h' });
-    return token;
+const verifyToken = (refreshToken) => {
+    const { user, type } = jwt.verify(refreshToken, env.jwtPrivateRefresh);
+    if (type !== 'colonial_refresh') throw new ErrorCustom('Token inválido para refresh');
+    const accessToken = jwt.sign({ user }, env.jwtPrivateKey, { expiresIn: '15m' });
+    return accessToken;
 };
 
-export { generateToken, passwordToken };
+export { generateTokens, verifyToken };

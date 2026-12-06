@@ -1,19 +1,22 @@
 import passport from 'passport';
-import jwt from 'passport-jwt';
 import env from './dotEnv.config.js';
+import { Strategy as JwtStrategy } from 'passport-jwt';
 
-const JWTStrategy = jwt.Strategy;
-const EXTRACTJWT = jwt.ExtractJwt;
+const cookieExtractor = (req) => {
+    if (req && req.cookies) return req.cookies['colonial_accessToken'] || null;
+    return null;
+};
 
 const initializePassport = () => {
-    passport.use('jwt', new JWTStrategy({
-        jwtFromRequest: EXTRACTJWT.fromAuthHeaderAsBearerToken(),
+    passport.use('jwt', new JwtStrategy({
+        jwtFromRequest: cookieExtractor,
         secretOrKey: env.privateKeyPassport
     }, async (jwt_payload, done) => {
         try {
-            return done(null, jwt_payload);
+            if (!jwt_payload || !jwt_payload.user) return done(null, false);
+            return done(null, jwt_payload.user);
         } catch (error) {
-            return done(error);
+            return done(error, false);
         };
     }));
 };
